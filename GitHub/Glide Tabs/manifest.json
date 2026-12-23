@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Glide Tabs",
+  "version": "1.2.0",
+  "minimum_chrome_version": "105",
+  "description": "Cambia de pestaña deslizando un dedo por el borde superior del trackpad de tu MacBook.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAk6ZFcLT8KNjdwgXjWBhpxUDY8r3TYh5WCRYeQeWNIR4tOmbapu3qOHMRst93OQi4a2/JNz1iU8TZHjiipPYWSYeFfhESKrsXipFNf55o7c/hRnA5cRN0qoiIeyLmGdAWDIIxAfs3VS6vyJbIlOrLeHrmjkzsJxQA2PKKLBiCEmLS6lzTQ6vIJxtjV4uoRWXpUZ7Qx9Um6UxTWcMchTBss1ipsf5KEGKXkFNp0jIIYDlHdoknFG8pHYdnvjRykqroJZvg5+YtsjkdJuxURhUdKf9RNcG28645m+HdbIclMU8G3EdHmDTGfOw6pXVw5anxXYXTFkx8G0KST1DzolN38QIDAQAB",
+  "permissions": [
+    "nativeMessaging",
+    "storage"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_title": "Glide Tabs",
+    "default_popup": "popup.html"
+  },
+  "icons": {
+    "16": "16.png",
+    "32": "32.png",
+    "48": "48.png",
+    "128": "128.png"
+  }
+}

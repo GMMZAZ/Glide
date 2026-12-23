@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><title>Glide Tabs</title>
+<link rel="stylesheet" href="popup.css"></head>
+<body>
+<header><img src="48.png" width="38" alt=""><h1>Glide Tabs</h1><label class="switch" title="Activar gestos"><input id="enabled" aria-label="Activar gestos" type="checkbox"><i></i></label></header>
+<section>
+<div class="pad"><div>← <span></span> →</div></div>
+<p id="status" role="status">Conectando…</p>
+<p id="help">Desliza un dedo por el borde superior del trackpad, sin hacer clic.</p>
+<button id="retry" hidden>Volver a conectar</button>
+</section>
+<div class="gain">
+  <label for="gain">Sensibilidad</label>
+  <output for="gain" id="amount">1,6×</output>
+  <input id="gain" type="range" min="0.5" max="3" value="1.6" step="0.1" disabled>
+  <span>Menos</span><span>Más</span>
+</div>
+<label class="row" title="Un deslizamiento rápido sigue avanzando al soltar. Toca de nuevo para frenar."><input type="checkbox" id="inertia" checked> Inercia al soltar</label>
+<label class="row"><input type="checkbox" id="reverse"> Invertir el sentido del gesto</label>
+<footer><button id="prev">← Anterior</button><button id="next">Siguiente →</button></footer>
+<p id="info" role="status" hidden></p>
+<script src="popup.js"></script>
+</body></html>
