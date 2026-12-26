@@ -253,6 +253,15 @@ final class Commands {
         let arg=argument(z,a)
         haptic()
         switch a {
+        case .launcher:
+            let candidates = ["/System/Applications/Apps.app", "/System/Applications/Launchpad.app"]
+            guard let path = candidates.first(where: { FileManager.default.fileExists(atPath:$0) }) else {
+                hud("Lanzador de apps no disponible")
+                return
+            }
+            NSWorkspace.shared.openApplication(at:URL(fileURLWithPath:path),configuration:.init()) { _,error in
+                if error != nil { DispatchQueue.main.async { hud("No se pudo abrir el lanzador") } }
+            }
         case .lock: sendKey(kVK_ANSI_Q,[.maskControl,.maskCommand])
         case .tone,.night:
             let state=toggleTone(a == .night)
@@ -274,7 +283,8 @@ final class Commands {
         case .focus,.shortcut: runShortcut(arg)
         case .hide: _ = NSWorkspace.shared.frontmostApplication?.hide()
         case .minimize: sendKey(kVK_ANSI_M,.maskCommand)
-        case .desktop: sendKey(kVK_F3,.maskCommand)
+        case .desktop:
+            if !toggleDesktop() { hud("Mostrar escritorio no disponible") }
         case .close: if browserOK(){ sendKey(kVK_ANSI_W,.maskCommand) }
         case .back: if browserOK(){ sendKey(kVK_LeftArrow,.maskCommand) }
         case .duplicate:

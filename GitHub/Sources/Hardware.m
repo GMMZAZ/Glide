@@ -4,6 +4,30 @@
 #import <CoreAudio/CoreAudio.h>
 #import <dlfcn.h>
 #import <stdatomic.h>
+#import <fcntl.h>
+#import <unistd.h>
+#import <errno.h>
+
+// Each connected Chrome profile holds a shared lock. Closing the native
+// messaging pipe exits the host and releases its lock, even after a crash.
+static NSString *tabsLockPath(void){
+    return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/Glide Tabs/active.lock"];
+}
+void setTabsConnected(bool ready){
+    static int fd=-1;
+    if(ready && fd<0){
+        fd=open(tabsLockPath().fileSystemRepresentation,O_RDONLY|O_CREAT|O_SHLOCK|O_CLOEXEC|O_NOFOLLOW,0600);
+    }else if(!ready && fd>=0){
+        close(fd);
+        fd=-1;
+    }
+}
+bool tabsConnected(void){
+    int fd=open(tabsLockPath().fileSystemRepresentation,O_RDWR|O_EXLOCK|O_NONBLOCK|O_CLOEXEC|O_NOFOLLOW);
+    if(fd<0)return errno==EWOULDBLOCK;
+    close(fd);
+    return false;
+}
 
 // Private interfaces are resolved at runtime. Unsupported features fail independently.
 static void *load(NSString *lib){
@@ -65,6 +89,14 @@ bool connectPad(Sample handler){
     disconnectPad();return false;
 }
 #ifndef GLIDE_PAD_ONLY
+// Same Dock notification as Mission Control's Show Desktop command.
+bool toggleDesktop(void){
+    void (*send)(CFStringRef,void*)=dlsym(RTLD_DEFAULT,"CoreDockSendNotification");
+    if(!send)return false;
+    send(CFSTR("com.apple.showdesktop.awake"),NULL);
+    return true;
+}
+
 typedef struct {bool active, enabled, sun;int mode, schedule[4];uint64_t stamp;bool flag;} NightStatus;
 @protocol Controls
 -(NSArray*)copyKeyboardBacklightIDs;

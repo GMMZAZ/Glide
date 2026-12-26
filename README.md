@@ -2,7 +2,7 @@
 
 Controla el brillo, el volumen y las aplicaciones de tu MacBook con un dedo en los bordes del trackpad. El centro queda libre para mover el cursor y usar los gestos habituales.
 
-**[Descargar Glide 1.2.1 para Mac con Apple Silicon](https://raw.githubusercontent.com/GMMZAZ/Glide/b7b33d663da7b137d4882ef88a8773dfccecb4cc/Glide-1.2.1-macOS-arm64.zip)** · [Manual](GitHub/README.md) · [Código fuente](GitHub/Sources/)
+**[Descargar Glide 1.4.0 para Mac con Apple Silicon](https://raw.githubusercontent.com/GMMZAZ/Glide/main/Glide-1.4.0-macOS-arm64.zip)** · [Manual](GitHub/README.md) · [Código fuente](GitHub/Sources/)
 
 Requiere macOS 15 o posterior y un trackpad integrado. La app tiene firma local y carece de notarización de Apple. macOS puede bloquear su apertura.
 
@@ -18,7 +18,7 @@ Requiere macOS 15 o posterior y un trackpad integrado. La app tiene firma local 
 | Borde derecho | Desliza arriba o abajo para ajustar el brillo. |
 | Borde inferior | Desliza a los lados y levanta el dedo para elegir una app. |
 | Borde superior | Está libre para que le asignes una acción o uses Glide Tabs. |
-| Esquinas | Asigna una acción y apoya el dedo 0,7 segundos sin hacer clic. |
+| Esquinas | Toca dos veces la esquina superior izquierda para ver todas las apps. Puedes configurar cada esquina. |
 
 Algunas acciones requieren permiso de Accesibilidad. Puedes consultar los detalles y las instrucciones de compilación en el [manual](GitHub/README.md).
 

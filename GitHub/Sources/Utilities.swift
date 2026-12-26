@@ -46,16 +46,37 @@ enum Countdown:Equatable {
     }
 }
 
+struct RulerScale {
+    let x:CGFloat
+    let y:CGFloat
+
+    init?(points:CGSize, millimeters:CGSize) {
+        guard [points.width,points.height,millimeters.width,millimeters.height]
+            .allSatisfy({$0.isFinite && $0 > 0}) else {return nil}
+        // Some rotated displays report the original physical orientation.
+        let swapped = (points.width > points.height) != (millimeters.width > millimeters.height)
+        x = (swapped ? millimeters.height : millimeters.width) / points.width / 10
+        y = (swapped ? millimeters.width : millimeters.height) / points.height / 10
+    }
+}
+
 struct Measurement {
     let width:CGFloat
     let height:CGFloat
+    let inCentimeters:Bool
     var distance:CGFloat { hypot(width,height) }
-    init(from start:CGPoint,to end:CGPoint){
-        width = abs(start.x - end.x)
-        height = abs(start.y - end.y)
+    init(from start:CGPoint,to end:CGPoint,scale:RulerScale? = nil){
+        width = abs(start.x - end.x) * (scale?.x ?? 1)
+        height = abs(start.y - end.y) * (scale?.y ?? 1)
+        inCentimeters = scale != nil
     }
     var text:String {
-        "\(Int(width.rounded())) × \(Int(height.rounded())) pt · Diagonal \(Int(distance.rounded())) pt"
+        let unit = inCentimeters ? "cm" : "pt"
+        func format(_ value:CGFloat) -> String {
+            String(format:inCentimeters ? "%.2f" : "%.0f",Double(value))
+                .replacingOccurrences(of:".",with:",")
+        }
+        return "\(format(width)) × \(format(height)) \(unit) · Diagonal \(format(distance)) \(unit)"
     }
 }
 

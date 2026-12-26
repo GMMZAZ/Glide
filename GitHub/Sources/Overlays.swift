@@ -42,6 +42,10 @@ func hud(_ text:String,_ icon:NSImage?=nil,_ delay:Double=1.1) {
 var rulerPanel:NSPanel?
 class Ruler:NSView {
     var start:NSPoint?,end:NSPoint?
+    var rulerScale:RulerScale?
+    func measure(_ a:NSPoint,_ b:NSPoint) -> Measurement {
+        Measurement(from:a,to:b,scale:rulerScale)
+    }
     override func acceptsFirstMouse(for event:NSEvent?)->Bool{true}
     override func mouseDown(with event:NSEvent){start=event.locationInWindow;end=start;needsDisplay=true}
     override func mouseDragged(with event:NSEvent){end=event.locationInWindow;needsDisplay=true}
@@ -49,8 +53,9 @@ class Ruler:NSView {
     override func mouseUp(with event:NSEvent){
         defer {close()}
         guard let start, end != start else{return}
-        let result=Measurement(from:start,to:event.locationInWindow)
-        guard result.distance >= 1 else{return}
+        let finish=event.locationInWindow
+        guard hypot(finish.x-start.x,finish.y-start.y) >= 1 else{return}
+        let result=measure(start,finish)
         let board=NSPasteboard.general
         board.clearContents()
         if board.setString(result.text,forType:.string) {
@@ -63,7 +68,7 @@ class Ruler:NSView {
         var title="Arrastra y suelta para copiar · Clic para salir"
         if let s=start,let e=end {
             let path=NSBezierPath();path.move(to:s);path.line(to:e);path.lineWidth=2;NSColor.systemYellow.setStroke();path.stroke()
-            title=Measurement(from:s,to:e).text
+            title=measure(s,e).text
         }
         let box=NSRect(x:bounds.midX-205,y:bounds.maxY-110,width:410,height:44)
         NSColor.black.setFill();NSBezierPath(roundedRect:box,xRadius:15,yRadius:15).fill()
@@ -75,7 +80,11 @@ func showRuler(){
     guard let screen=NSScreen.screens.first(where:{$0.frame.contains(NSEvent.mouseLocation)}) else{return}
     let p=makePanel(screen.frame)
     p.level = .statusBar;p.ignoresMouseEvents=false
-    p.contentView=Ruler(frame:NSRect(origin:.zero,size:screen.frame.size))
+    let ruler=Ruler(frame:NSRect(origin:.zero,size:screen.frame.size))
+    if let number=screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber {
+        ruler.rulerScale=RulerScale(points:screen.frame.size,millimeters:CGDisplayScreenSize(number.uint32Value))
+    }
+    p.contentView=ruler
     p.orderFrontRegardless();rulerPanel=p
     DispatchQueue.main.asyncAfter(deadline:.now()+30){[weak p] in
         if let p,p === rulerPanel {p.orderOut(nil);rulerPanel=nil}

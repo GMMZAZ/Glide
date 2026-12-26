@@ -49,7 +49,12 @@ static void brake(void){
 
 static void sample(int count,int path,float x,float y,double time){
     dispatch_async(dispatch_get_main_queue(),^{
-        if(!connected || !focused)return;
+        if(!connected)return;
+        if(!focused){
+            // A gesture that started in another app belongs to that app until lift.
+            swipe=(Swipe){.blocked=count>0};
+            return;
+        }
         bool released=NSEvent.pressedMouseButtons==0;
         if(count>0 && coastUntil>0)brake();
         if(count==0 && released){
@@ -72,13 +77,14 @@ static void checkFocus(void){
     if(active==focused)return;
     brake();
     focused=active;
-    swipe=(Swipe){0};
+    swipe=(Swipe){.blocked=swipe.started || swipe.blocked};
 }
 static void start(void){
     generation++;
     connected=false;
     swipe=(Swipe){0};
     connected=connectPad(sample);
+    setTabsConnected(connected);
     checkFocus();
     sendMessage(connected?"{\"state\":\"ready\"}":"{\"state\":\"unavailable\"}");
 }
@@ -94,7 +100,7 @@ int main(int argc,char **argv){
         NSNotificationCenter *center=NSWorkspace.sharedWorkspace.notificationCenter;
         [center addObserverForName:NSWorkspaceDidActivateApplicationNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note){checkFocus();}];
         [center addObserverForName:NSWorkspaceWillSleepNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note){
-            brake();generation++;connected=false;disconnectPad();
+            brake();generation++;connected=false;setTabsConnected(false);disconnectPad();
         }];
         [center addObserverForName:NSWorkspaceDidWakeNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note){
             unsigned token=++generation;

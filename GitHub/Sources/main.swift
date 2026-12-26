@@ -126,7 +126,13 @@ final class App:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuDelegate {
         if model.test {model.point=count==1 ? CGPoint(x:x,y:y):nil}
         let blocked=NSEvent.pressedMouseButtons != 0 || !NSEvent.modifierFlags.intersection([.command,.option,.control,.shift]).isEmpty || rulerPanel != nil
         let n=count==0 ? 0:blocked ? 2:count
-        let signal=recognizer.feed(n,finger,x,y,time,width:model.width){model.assignments[$0] ?? .off}
+        let signal=recognizer.feed(n,finger,x,y,time,width:model.width,
+            reserveTop: inTabZone(x,y) && NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.google.Chrome" && tabsConnected(),
+            cornerGesture: { zone,_ in model.gesture(zone) }
+        ){model.assignments[$0] ?? .off}
+        if model.test && count==0 && recognizer.waitingForSecondTap {
+            model.hint="Primer toque · Toca otra vez"
+        }
         guard let signal else{return}
         if model.test {
             switch signal {

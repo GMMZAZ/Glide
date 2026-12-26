@@ -20,6 +20,16 @@ extension Zone {
 final class Model:ObservableObject {
     @Published var zone=Zone.top; @Published var arg=""; @Published var confirm=false
     @Published var assignments:[Zone:Action] = [:]
+    @Published private var gestures:[Zone:CornerGesture] = [:]
+    func gesture(_ z:Zone) -> CornerGesture {
+        gestures[z] ?? .initial(assignments[z] ?? .off)
+    }
+    func configure(_ z:Zone,_ g:CornerGesture?) {
+        gestures[z]=g
+        let key="gesture."+z.id
+        if let g { prefs.set(["double":g.doubleTap,"tenths":g.tenths],forKey:key) }
+        else { prefs.removeObject(forKey:key) }
+    }
     @Published var online=false
     @Published var enabled = !prefs.bool(forKey:"paused") { didSet {prefs.set(!enabled,forKey:"paused");change?()} }
     @Published var width = prefs.double(forKey:"width")==0 ? 0.1 : prefs.double(forKey:"width") {didSet{prefs.set(width,forKey:"width")}}
@@ -36,13 +46,17 @@ final class Model:ObservableObject {
             let a = saved.flatMap(Action.init(rawValue:)) ?? (saved == nil ? z.initial : .off)
             if let saved, Action(rawValue:saved) == nil {prefs.set(Action.off.id,forKey:z.id)}
             assignments[z] = a.allowed(z) ? a:z.initial
+            if z.corner, let info=prefs.dictionary(forKey:"gesture."+z.id),
+               let double=info["double"] as? Bool, let time=info["tenths"] as? Int, (0...20).contains(time) {
+                gestures[z]=CornerGesture(doubleTap:double,tenths:time)
+            }
         }
     }
     func set(_ a:Action,_ z:Zone){
         assignments[z]=a;prefs.set(a.id,forKey:z.id)
     }
     func reset(){
-        for z in Zone.allCases {set(z.initial,z)}
+        for z in Zone.allCases {set(z.initial,z); if z.corner {configure(z,nil)}}
         width=0.1;sensitivity=1;haptics=true
     }
 }
@@ -117,7 +131,7 @@ struct Editor:View {
             VStack(spacing:8){
                 Image(systemName:model.test ? "hand.draw":"wind").font(.system(size:27))
                 Text(model.test ? model.hint:"Un dedo").font(.system(size:14,weight:.medium))
-                if !model.test {Text("Mantén 0,7 s en las esquinas").font(.caption)}
+                if !model.test {Text("Selecciona una zona para ver el gesto").font(.caption)}
             }.foregroundStyle(model.test ? mint:Color.white.opacity(0.54)).frame(width:235)
             ForEach(Zone.allCases){z in
                 let l = z == .left || z == .nw || z == .sw
@@ -146,12 +160,35 @@ struct Editor:View {
             }
         }.frame(width:w,height:h)
     }
+    var cornerControls:some View {
+        let g=model.gesture(zone)
+        return VStack(spacing:7){
+            Picker("Activación",selection:Binding(get:{g.doubleTap},set:{ value in
+                model.configure(zone,CornerGesture(doubleTap:value,tenths:g.tenths))
+            })){
+                Text("Un toque").tag(false)
+                Text("Doble toque").tag(true)
+            }.pickerStyle(.segmented).labelsHidden()
+            if g.doubleTap {
+                Text("Hasta 0,5 s entre toques, sin hacer clic.").font(.callout).foregroundStyle(.secondary)
+            } else {
+                HStack {
+                    Text("Mantener")
+                    Slider(value:Binding(get:{Double(g.tenths)},set:{ value in
+                        model.configure(zone,CornerGesture(doubleTap:false,tenths:Int(value.rounded())))
+                    }),in:0...20,step:1).tint(zone.tint).controlSize(.small).accessibilityLabel("Duración del toque")
+                    Text(g.tenths==0 ? "Al soltar":"\(g.tenths/10),\(g.tenths%10) s")
+                        .monospacedDigit().frame(width:58,alignment:.trailing)
+                }.font(.callout)
+            }
+        }
+    }
     var inspector:some View {
-        VStack(alignment:.leading,spacing:13){
+        VStack(alignment:.leading,spacing:zone.corner ? 8:13){
             Label(zone.corner ? "ESQUINA":"BORDE",systemImage:"slider.horizontal.3")
                 .font(.system(size:11,weight:.bold)).tracking(1.3).foregroundStyle(zone.tint)
             Text(zone.id).font(.system(size:23,weight:.semibold,design:.rounded))
-            Text(zone.gesture + (!zone.corner && action.instant ? " · una vez":"")).foregroundStyle(.secondary)
+            if !zone.corner { Text(zone.gesture + (action.instant ? " · una vez":"")).foregroundStyle(.secondary) }
             Menu {
                 ForEach([false,true],id:\.self){instant in
                     Section(instant ? "Acciones rápidas":"Controles deslizantes"){
@@ -164,6 +201,7 @@ struct Editor:View {
                 option(.off)
             }label:{Label(action.id,systemImage:action.symbol).frame(maxWidth:.infinity,alignment:.leading)}
             .menuStyle(.borderedButton).controlSize(.large)
+            if zone.corner && action != .off { cornerControls }
             Text(action.help).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             if action == .shortcut || action == .focus {
                 TextField("Nombre del atajo",text:Binding(get:{arg},set:{v in
@@ -183,8 +221,8 @@ struct Editor:View {
             }
             if action == .opacity { Button("Quitar referencia"){reference.stop()} }
             Spacer(minLength:0)
-            if action != zone.initial {
-                Button("Recuperar valor inicial"){model.set(zone.initial,zone);arg=argument(zone,zone.initial)}
+            if action != zone.initial || (zone.corner && model.gesture(zone) != .initial(zone.initial)) {
+                Button("Recuperar valor inicial"){model.set(zone.initial,zone);if zone.corner {model.configure(zone,nil)};arg=argument(zone,zone.initial)}
                     .buttonStyle(.plain).foregroundStyle(zone.tint)
             }
         }.padding(19).frame(maxWidth:.infinity,alignment:.leading).frame(height:330)

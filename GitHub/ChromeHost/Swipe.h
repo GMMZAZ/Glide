@@ -1,6 +1,7 @@
 #pragma once
 #include <math.h>
 #include <stdbool.h>
+#include "../Sources/TabZone.h"
 
 // Normalized coordinates, origin in the lower left. Reserve the corners for Glide.
 typedef struct {
@@ -43,7 +44,7 @@ static int step(Swipe *s, int n, int path, double x, double y, double t, bool ch
     s->lastX=x;
     if(!s->started){
         s->started=true;s->path=path;s->x=s->previous=x;s->y=y;
-        s->blocked=(x<=.18 || x>=.82 || y<.88);
+        s->blocked=!inTabZone(x,y);
         return 0;
     }
     double dx=x-s->previous,dy=fabs(y-s->y);

@@ -2,6 +2,9 @@
 #include <assert.h>
 #include <stdio.h>
 int main(void){
+    assert(inTabZone(.5,.88) && inTabZone(.5,1));
+    assert(!inTabZone(.18,.98) && !inTabZone(.82,.98));
+    assert(!inTabZone(.5,.879) && !inTabZone(.5,1.01));
     Swipe s={0};
     for(int dir=-1;dir<=1;dir+=2){
         assert(!step(&s,1,1,.5,.93,0,true,1.0));
